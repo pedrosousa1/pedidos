@@ -3,6 +3,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import Login from "./pages/login/login";
 import RegisterPage from "./pages/register/RegisterPage";
+import OrdersPage from "./pages/orders/OrdersPage";
 import Pedidos from "./pages/orders/pedidos";
 import EditOrderPage from "./pages/orders/EditOrderPage";
 import DashboardPage from "./pages/dasboard/dashboard";
@@ -28,7 +29,8 @@ function App() {
       <Routes>
         <Route path="/" element={<Login />} />
         <Route path="/registro" element={<RegisterPage />} />
-        <Route path="/pedidos" element={<ProtectedRoute><Pedidos /></ProtectedRoute>} />
+        <Route path="/pedidos" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
+        <Route path="/pedidos/novo" element={<ProtectedRoute><Pedidos /></ProtectedRoute>} />
         <Route path="/pedidos/:id/editar" element={<ProtectedRoute><EditOrderPage /></ProtectedRoute>} />
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/fabricas" element={<ProtectedRoute><FactoriesPage /></ProtectedRoute>} />

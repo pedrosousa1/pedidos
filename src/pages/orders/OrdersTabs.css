@@ -1,0 +1,77 @@
+/* ===== ABAS DA PÁGINA DE PEDIDOS ===== */
+.orders-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid #e8edf2;
+  margin-bottom: 1.5rem;
+}
+
+.orders-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  font-family: 'Inter', sans-serif;
+  font-size: var(--font-md);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.orders-tab:hover { color: var(--color-primary); }
+.orders-tab.active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.orders-toolbar-actions { display: inline-flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+.sort-header-btn {
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  padding: 0;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+
+/* Comissões */
+.commission-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.commission-input input {
+  width: 90px;
+  padding: 8px 10px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
+  text-align: right;
+}
+.commission-input input:focus { outline: none; border-color: var(--color-primary); }
+.commission-month-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-sm);
+  color: var(--color-text-muted);
+}
+.commission-month-filter input {
+  padding: 8px 10px;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
+}
+.orders-table tfoot td {
+  font-weight: 700;
+  border-top: 2px solid #e8edf2;
+  background: #f8fafc;
+}
+.muted-text { color: var(--color-text-muted); }

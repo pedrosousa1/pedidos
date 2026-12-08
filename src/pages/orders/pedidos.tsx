@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import api from "../../services/api";
 import Sidebar from "../../components/Sidebar";
 import {
@@ -17,10 +18,12 @@ import { PAYMENT_METHODS, isInstallmentPayment } from "../../utils/paymentMethod
 import {
   FaClipboardList,
   FaCheck,
+  FaArrowLeft,
 } from "react-icons/fa";
 import "./Pedidos.css";
 
 const CreateOrderPage: React.FC = () => {
+  const navigate = useNavigate();
   const [currentSeller, setCurrentSeller] = useState<Seller | null>(null);
 
   const [factories, setFactories] = useState<Factory[]>([]);
@@ -180,6 +183,10 @@ const CreateOrderPage: React.FC = () => {
     <div className="orders-container">
       <Sidebar />
       <div className="orders-content" style={{ padding: '2.5rem' }}>
+        <button className="back-btn" onClick={() => navigate("/pedidos")}>
+          <FaArrowLeft /> Voltar para Pedidos
+        </button>
+
         <div className="page-header">
           <div>
             <h1><FaClipboardList className="page-title-icon" /> Criar Novo Pedido</h1>
@@ -342,7 +349,10 @@ const CreateOrderPage: React.FC = () => {
             clientName={createdOrder.client.companyName}
             factoryEmail={createdOrder.factory.email}
             factoryName={createdOrder.factory.name}
-            onClose={() => setCreatedOrder(null)}
+            onClose={() => {
+              setCreatedOrder(null);
+              navigate("/pedidos");
+            }}
           />
         )}
       </div>

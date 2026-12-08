@@ -16,6 +16,8 @@ import {
   FaTruck,
   FaTimes,
   FaSpinner,
+  FaPencilAlt,
+  FaCheck,
 } from "react-icons/fa";
 
 interface OrderItemsEditorProps {
@@ -57,6 +59,12 @@ const OrderItemsEditor: React.FC<OrderItemsEditorProps> = ({
   const [quantity, setQuantity] = useState(1);
   const [unitPriceInput, setUnitPriceInput] = useState("");
 
+  // Edição de um produto do catálogo da fábrica (nome, código, tipo, preço de
+  // referência e observação) sem precisar sair da tela do pedido.
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editForm, setEditForm] = useState({ name: "", code: "", type: "", observation: "", price: "" });
+  const [savingProduct, setSavingProduct] = useState(false);
+
   // Busca os produtos da fábrica sempre que ela muda ou o termo de busca é
   // alterado (com debounce). Sem termo de busca, mostra os primeiros
   // produtos da fábrica (limitado no backend) para já dar algo pra ver.
@@ -91,6 +99,54 @@ const OrderItemsEditor: React.FC<OrderItemsEditorProps> = ({
     // valor final é sempre definido aqui, pois pode variar por negociação.
     setUnitPriceInput(product.unitPrice != null ? maskCurrency(product.unitPrice) : "");
     setShowProductModal(true);
+  };
+
+  const openEditProduct = (product: Product) => {
+    setEditingProduct(product);
+    setEditForm({
+      name: product.name,
+      code: product.code,
+      type: product.type || "",
+      observation: product.observation || "",
+      price: product.unitPrice != null ? maskCurrency(product.unitPrice) : "",
+    });
+  };
+
+  const handleSaveProduct = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProduct) return;
+
+    const name = editForm.name.trim();
+    const code = editForm.code.trim();
+    if (!name || !code) {
+      notify.warning("Preencha o nome e o código do produto.");
+      return;
+    }
+
+    const payload = {
+      name,
+      code,
+      type: editForm.type.trim(),
+      observation: editForm.observation.trim(),
+      unitPrice: editForm.price.trim() === "" ? null : parseUnitPriceInput(editForm.price),
+    };
+
+    setSavingProduct(true);
+    api
+      .put(`/products/${editingProduct.id}`, payload)
+      .then((res) => {
+        const updated: Product = { ...editingProduct, ...res.data };
+        notify.success("Produto atualizado com sucesso!");
+        setProducts((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+        // Mantém os itens já adicionados ao pedido com os dados atualizados do produto.
+        onCartChange(cart.map((item) => (item.product.id === updated.id ? { ...item, product: updated } : item)));
+        setEditingProduct(null);
+      })
+      .catch((err) => {
+        console.error("Erro ao atualizar produto:", err);
+        notify.apiError(err, "Não foi possível atualizar o produto.");
+      })
+      .finally(() => setSavingProduct(false));
   };
 
   const parseUnitPriceInput = (value: string) => {
@@ -200,7 +256,17 @@ const OrderItemsEditor: React.FC<OrderItemsEditorProps> = ({
           <div className="products-grid">
             {products.map((product) => (
               <div key={product.id} className="product-card">
-                <div className="product-name">{product.name}</div>
+                <div className="product-name-row">
+                  <div className="product-name">{product.name}</div>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-icon-square"
+                    onClick={() => openEditProduct(product)}
+                    title="Editar produto"
+                  >
+                    <FaPencilAlt />
+                  </button>
+                </div>
                 <div className="product-code"><FaHashtag className="row-icon" /> Código: {product.code}</div>
                 <div className="product-price">
                   {product.unitPrice != null ? `R$ ${product.unitPrice.toFixed(2)} (referência)` : "Sem preço de referência"}
@@ -427,6 +493,53 @@ const OrderItemsEditor: React.FC<OrderItemsEditorProps> = ({
               <button className="btn btn-ghost" onClick={() => setShowProductModal(false)}>Cancelar</button>
               <button className="btn btn-primary" onClick={addToCart}><FaPlus /> Confirmar Item</button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de edição de produto */}
+      {editingProduct && (
+        <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setEditingProduct(null); }}>
+          <div className="modal">
+            <div className="modal-header">
+              <h2><FaBoxOpen className="modal-title-icon" /> Editar Produto</h2>
+              <button type="button" className="modal-close" onClick={() => setEditingProduct(null)}><FaTimes /></button>
+            </div>
+            <form onSubmit={handleSaveProduct}>
+              <div className="modal-body">
+                <div className="form-group">
+                  <label>Nome do Produto *</label>
+                  <input type="text" value={editForm.name} maxLength={150} required
+                    onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label>Código do Produto *</label>
+                  <input type="text" value={editForm.code} maxLength={150} required
+                    onChange={(e) => setEditForm((f) => ({ ...f, code: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label>Preço de Referência (Opcional)</label>
+                  <input type="text" value={editForm.price} placeholder="0,00"
+                    onChange={(e) => setEditForm((f) => ({ ...f, price: maskCurrency(e.target.value) }))} />
+                </div>
+                <div className="form-group">
+                  <label>Tipo do Produto</label>
+                  <input type="text" value={editForm.type} maxLength={150}
+                    onChange={(e) => setEditForm((f) => ({ ...f, type: e.target.value }))} />
+                </div>
+                <div className="form-group">
+                  <label>Observação (Opcional)</label>
+                  <input type="text" value={editForm.observation}
+                    onChange={(e) => setEditForm((f) => ({ ...f, observation: e.target.value }))} />
+                </div>
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-ghost" onClick={() => setEditingProduct(null)} disabled={savingProduct}>Cancelar</button>
+                <button type="submit" className="btn btn-success" disabled={savingProduct}>
+                  <FaCheck /> {savingProduct ? "Salvando..." : "Salvar Alterações"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

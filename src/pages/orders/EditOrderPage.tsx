@@ -112,7 +112,7 @@ const EditOrderPage: React.FC = () => {
       .put(`/orders/${id}`, data)
       .then(() => {
         notify.success("Pedido atualizado com sucesso!");
-        navigate("/dashboard");
+        navigate("/pedidos");
       })
       .catch((err) => {
         console.error("Erro ao atualizar pedido:", err);
@@ -126,8 +126,8 @@ const EditOrderPage: React.FC = () => {
       <div className="orders-container">
         <Sidebar />
         <div className="orders-content" style={{ padding: '2.5rem' }}>
-          <button className="back-btn" onClick={() => navigate("/dashboard")}>
-            <FaArrowLeft /> Voltar ao Dashboard
+          <button className="back-btn" onClick={() => navigate("/pedidos")}>
+            <FaArrowLeft /> Voltar para Pedidos
           </button>
           <div className="empty-state">
             <div className="empty-icon"><FaClipboardList /></div>
@@ -154,8 +154,8 @@ const EditOrderPage: React.FC = () => {
     <div className="orders-container">
       <Sidebar />
       <div className="orders-content" style={{ padding: '2.5rem' }}>
-        <button className="back-btn" onClick={() => navigate("/dashboard")}>
-          <FaArrowLeft /> Voltar ao Dashboard
+        <button className="back-btn" onClick={() => navigate("/pedidos")}>
+          <FaArrowLeft /> Voltar para Pedidos
         </button>
 
         <div className="page-header">
@@ -278,7 +278,7 @@ const EditOrderPage: React.FC = () => {
             <button
               className="btn btn-ghost"
               style={{ fontSize: '1.1rem', padding: '0 24px', height: '64px' }}
-              onClick={() => navigate("/dashboard")}
+              onClick={() => navigate("/pedidos")}
               disabled={submitting}
             >
               Cancelar

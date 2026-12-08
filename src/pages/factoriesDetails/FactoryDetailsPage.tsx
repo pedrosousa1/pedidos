@@ -29,6 +29,7 @@ import {
   FaCheck,
   FaPencilAlt,
   FaTrash,
+  FaSearch,
 } from "react-icons/fa";
 import "./FactoriesDetails.css";
 
@@ -83,6 +84,7 @@ const FactoryDetailsPage: React.FC = () => {
   const [submittingProduct, setSubmittingProduct] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [productSearch, setProductSearch] = useState("");
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [deletingProduct, setDeletingProduct] = useState(false);
 
@@ -301,6 +303,18 @@ const FactoryDetailsPage: React.FC = () => {
 
   if (!factory) return <p className="loading-text">Carregando...</p>;
 
+  // Produtos em ordem alfabética, filtrados pela busca (nome, código ou tipo).
+  const searchTerm = productSearch.trim().toLowerCase();
+  const visibleProducts = [...factory.products]
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }))
+    .filter(
+      (p) =>
+        !searchTerm ||
+        p.name.toLowerCase().includes(searchTerm) ||
+        p.code.toLowerCase().includes(searchTerm) ||
+        (p.type || "").toLowerCase().includes(searchTerm)
+    );
+
   return (
     <div className="factory-details-page">
       <Sidebar />
@@ -410,15 +424,30 @@ const FactoryDetailsPage: React.FC = () => {
           </p>
         )}
 
+        {factory.products.length > 0 && (
+          <div className="order-search-bar" style={{ maxWidth: "420px", marginBottom: "1.25rem" }}>
+            <FaSearch className="order-search-icon" />
+            <input
+              type="text"
+              value={productSearch}
+              onChange={(e) => setProductSearch(e.target.value)}
+              placeholder="Buscar produto por nome, código ou tipo..."
+              aria-label="Buscar produto"
+            />
+          </div>
+        )}
+
         {factory.products.length === 0 ? (
           <div className="empty-state">
             <div className="empty-icon"><FaBoxOpen /></div>
             <h3>Nenhum produto ainda</h3>
             <p>Clique em "Novo Produto" para adicionar</p>
           </div>
+        ) : visibleProducts.length === 0 ? (
+          <p style={{ color: "var(--color-text-muted)" }}>Nenhum produto encontrado na busca.</p>
         ) : (
           <div className="products-grid">
-            {factory.products.map((product) => (
+            {visibleProducts.map((product) => (
               <div key={product.id} className="product-card">
                 <div className="product-name-row">
                   <div className="product-name">{product.name}</div>

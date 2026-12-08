@@ -54,7 +54,7 @@ function Sidebar() {
           <span className="nav-icon"><FaChartPie /></span> Dashboard
         </NavLink>
         <NavLink to="/pedidos" className={({ isActive }) => isActive ? "active" : ""}>
-          <span className="nav-icon"><FaClipboardList /></span> Fazer Pedido
+          <span className="nav-icon"><FaClipboardList /></span> Pedidos
         </NavLink>
         <NavLink to="/fabricas" className={({ isActive }) => isActive ? "active" : ""}>
           <span className="nav-icon"><FaIndustry /></span> Fábricas

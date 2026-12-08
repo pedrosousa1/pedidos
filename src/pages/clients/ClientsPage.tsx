@@ -20,6 +20,7 @@ import {
   FaCheckCircle,
   FaTrash,
   FaPencilAlt,
+  FaSearch,
 } from "react-icons/fa";
 import "./Clients.css";
 
@@ -91,6 +92,7 @@ const ClientsPage: React.FC = () => {
   const [isLoadingCNPJ, setIsLoadingCNPJ] = useState(false);
   const [cnpjAutoFilled, setCnpjAutoFilled] = useState(false);
 
+  const [clientSearch, setClientSearch] = useState("");
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -363,6 +365,22 @@ const ClientsPage: React.FC = () => {
       });
   };
 
+  // Clientes em ordem alfabética (ignora maiúsculas/acentos), filtrados pela
+  // busca por nome, CNPJ, e-mail ou telefone.
+  const clientTerm = clientSearch.trim().toLowerCase();
+  const clientTermDigits = clientSearch.replace(/\D/g, "");
+  const visibleClients = [...clients]
+    .sort((a, b) => a.companyName.localeCompare(b.companyName, "pt-BR", { sensitivity: "base" }))
+    .filter(
+      (c) =>
+        !clientTerm ||
+        c.companyName.toLowerCase().includes(clientTerm) ||
+        (c.email || "").toLowerCase().includes(clientTerm) ||
+        (clientTermDigits !== "" &&
+          ((c.cnpj || "").replace(/\D/g, "").includes(clientTermDigits) ||
+            (c.phone || "").replace(/\D/g, "").includes(clientTermDigits)))
+    );
+
   return (
     <div className="clients-container">
       <Sidebar />
@@ -379,6 +397,19 @@ const ClientsPage: React.FC = () => {
           </button>
         </div>
 
+        {clients.length > 0 && (
+          <div className="order-search-bar" style={{ maxWidth: "420px", marginBottom: "1.25rem" }}>
+            <FaSearch className="order-search-icon" />
+            <input
+              type="text"
+              value={clientSearch}
+              onChange={(e) => setClientSearch(e.target.value)}
+              placeholder="Buscar cliente por nome, CNPJ, e-mail ou telefone..."
+              aria-label="Buscar cliente"
+            />
+          </div>
+        )}
+
         {/* Grid de clientes */}
         {clients.length === 0 ? (
           <div className="empty-state">
@@ -386,9 +417,11 @@ const ClientsPage: React.FC = () => {
             <h3>Nenhum cliente cadastrado</h3>
             <p>Clique em "Novo Cliente" para começar</p>
           </div>
+        ) : visibleClients.length === 0 ? (
+          <p style={{ color: "var(--color-text-muted)" }}>Nenhum cliente encontrado na busca.</p>
         ) : (
           <div className="clients-grid">
-            {clients.map((client) => (
+            {visibleClients.map((client) => (
               <div key={client.id} className={`client-card ${!client.active ? "client-card-inactive" : ""}`}>
                 <div className="client-card-name-row">
                   <span className="client-card-name">
