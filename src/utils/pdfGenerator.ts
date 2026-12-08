@@ -36,6 +36,8 @@ export interface Client {
   stateInscr?: string;
   email?: string;
   phone?: string;
+  // Observação fixa do cadastro do cliente (pré-preenche a observação do pedido).
+  observation?: string | null;
 }
 
 // Nota: a observação do cliente é específica de cada pedido (não do cadastro

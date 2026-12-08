@@ -346,7 +346,7 @@ const DashboardPage: React.FC = () => {
                     <th>Nº</th>
                     <th>Data</th>
                     <th>Cliente</th>
-                    <th>Fábrica</th>
+                    <th className="hide-md">Fábrica</th>
                     <th className="text-right">Total</th>
                   </tr>
                 </thead>
@@ -354,9 +354,9 @@ const DashboardPage: React.FC = () => {
                   {recent.map((o) => (
                     <tr key={o.id} style={{ cursor: "pointer" }} onClick={() => navigate(`/pedidos/${o.id}/editar`)}>
                       <td><span className="order-number">{o.orderNumber}</span></td>
-                      <td>{fmtDateTime(o.createdAt)}</td>
+                      <td className="nw">{fmtDateTime(o.createdAt)}</td>
                       <td><strong>{o.client.companyName}</strong></td>
-                      <td>{o.factory.name}</td>
+                      <td className="hide-md">{o.factory.name}</td>
                       <td className="order-total text-right">{fmtCurrency(orderTotal(o.items))}</td>
                     </tr>
                   ))}

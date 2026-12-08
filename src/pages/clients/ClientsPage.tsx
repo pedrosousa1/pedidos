@@ -39,6 +39,7 @@ interface Client {
   address: string;
   phone: string;
   active: boolean;
+  observation?: string | null;
 }
 
 interface ClientStats {
@@ -75,6 +76,7 @@ interface NewClient {
   email: string;
   address: string;
   phone: string;
+  observation: string;
 }
 
 type EditableClient = NewClient;
@@ -109,6 +111,7 @@ const ClientsPage: React.FC = () => {
     email: "",
     address: "",
     phone: "",
+    observation: "",
   });
 
   const [addressForm, setAddressForm] = useState<AddressForm>({
@@ -144,6 +147,7 @@ const ClientsPage: React.FC = () => {
     email: "",
     address: "",
     phone: "",
+    observation: "",
   });
   const [savingEdit, setSavingEdit] = useState(false);
 
@@ -246,6 +250,7 @@ const ClientsPage: React.FC = () => {
       email: client.email,
       address: client.address,
       phone: client.phone,
+      observation: client.observation || "",
     });
   };
 
@@ -303,7 +308,7 @@ const ClientsPage: React.FC = () => {
       .finally(() => setDeleting(false));
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     let { name, value } = e.target;
     if (name === "phone") value = maskPhone(value);
     if (name === "stateInscr") value = maskStateInscr(value);
@@ -446,6 +451,7 @@ const ClientsPage: React.FC = () => {
           email: "",
           address: "",
           phone: "",
+          observation: "",
         });
         setAddressForm({
           cep: "",
@@ -728,6 +734,13 @@ const ClientsPage: React.FC = () => {
                         onChange={handleChange} placeholder="(11) 99999-9999" required />
                     </div>
                   </div>
+                  <div className="form-group">
+                    <label htmlFor="c-obs">Observações do Cliente</label>
+                    <textarea id="c-obs" name="observation" value={newClient.observation}
+                      onChange={handleChange} rows={3}
+                      placeholder="Ex: preferências de entrega, combinados fixos com este cliente..." />
+                    <small className="field-hint">Aparece já preenchido ao criar um pedido para este cliente.</small>
+                  </div>
 
                   {/* Endereço */}
                   <div className="section-divider"><FaMapMarkerAlt /> Endereço</div>
@@ -827,6 +840,13 @@ const ClientsPage: React.FC = () => {
                       <input id="e-phone" type="tel" name="phone" value={editForm.phone}
                         onChange={handleEditChange} placeholder="(11) 99999-9999" required />
                     </div>
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="e-obs">Observações do Cliente</label>
+                    <textarea id="e-obs" name="observation" value={editForm.observation}
+                      onChange={handleEditChange} rows={3}
+                      placeholder="Ex: preferências de entrega, combinados fixos com este cliente..." />
+                    <small className="field-hint">Aparece já preenchido ao criar um pedido para este cliente.</small>
                   </div>
 
                   <div className="section-divider"><FaMapMarkerAlt /> Endereço</div>

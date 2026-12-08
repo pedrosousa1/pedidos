@@ -210,10 +210,10 @@ const CommissionsTab: React.FC = () => {
             <table className="orders-table">
               <thead>
                 <tr>
-                  <th>Fábrica</th>
+                  <th className="hide-lg">Fábrica</th>
                   <th className="text-center">Percentual atual</th>
-                  <th className="text-right">Pedidos</th>
-                  <th className="text-right">Vendas</th>
+                  <th className="text-right hide-md">Pedidos</th>
+                  <th className="text-right hide-sm">Vendas</th>
                   <th className="text-right">Comissão</th>
                   <th className="text-right">A receber</th>
                 </tr>
@@ -271,8 +271,8 @@ const CommissionsTab: React.FC = () => {
                           )}
                         </div>
                       </td>
-                      <td className="text-right">{row.ordersCount}</td>
-                      <td className="text-right">{fmtCurrency(row.salesTotal)}</td>
+                      <td className="text-right hide-md">{row.ordersCount}</td>
+                      <td className="text-right hide-sm">{fmtCurrency(row.salesTotal)}</td>
                       <td className="text-right">{fmtCurrency(row.commissionTotal)}</td>
                       <td className="order-total text-right">
                         {row.percentage === null && row.commissionTotal === 0 ? (
@@ -326,11 +326,11 @@ const CommissionsTab: React.FC = () => {
               <thead>
                 <tr>
                   <th>Pedido</th>
-                  <th>Data</th>
+                  <th className="hide-sm">Data</th>
                   <th>Cliente</th>
-                  <th>Fábrica</th>
+                  <th className="hide-lg">Fábrica</th>
                   <th className="text-right">Venda</th>
-                  <th className="text-right">%</th>
+                  <th className="text-right hide-md">%</th>
                   <th className="text-right">Comissão</th>
                   <th>Situação</th>
                   <th className="text-center">Ação</th>
@@ -340,11 +340,11 @@ const CommissionsTab: React.FC = () => {
                 {visibleOrders.map((o) => (
                   <tr key={o.orderId}>
                     <td><span className="order-number">{o.orderNumber}</span></td>
-                    <td>{fmtDate(o.createdAt)}</td>
+                    <td className="nw hide-sm">{fmtDate(o.createdAt)}</td>
                     <td>{o.clientName}</td>
-                    <td>{o.factoryName}</td>
+                    <td className="hide-lg">{o.factoryName}</td>
                     <td className="text-right">{fmtCurrency(o.total)}</td>
-                    <td className="text-right">{o.percentage === null ? "—" : `${formatPercent(o.percentage)}%`}</td>
+                    <td className="text-right hide-md">{o.percentage === null ? "—" : `${formatPercent(o.percentage)}%`}</td>
                     <td className="order-total text-right">{fmtCurrency(o.commission)}</td>
                     <td>
                       {o.paidAt ? (

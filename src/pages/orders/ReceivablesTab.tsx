@@ -180,10 +180,10 @@ const ReceivablesTab: React.FC<Props> = ({ installments, loading, onChanged }) =
             <table className="orders-table">
               <thead>
                 <tr>
-                  <th>Vencimento</th>
+                  <th className="nw">Vencimento</th>
                   <th>Pedido</th>
                   <th>Cliente</th>
-                  <th>Fábrica</th>
+                  <th className="hide-lg">Fábrica</th>
                   <th>Parcela</th>
                   <th className="text-right">Valor</th>
                   <th>Situação</th>
@@ -193,10 +193,10 @@ const ReceivablesTab: React.FC<Props> = ({ installments, loading, onChanged }) =
               <tbody>
                 {visible.map((i) => (
                   <tr key={i.id}>
-                    <td>{fmtDate(i.dueDate)}</td>
+                    <td className="nw">{fmtDate(i.dueDate)}</td>
                     <td><span className="order-number">{i.order.orderNumber}</span></td>
                     <td><strong>{i.order.client.companyName}</strong></td>
-                    <td>{i.order.factory.name}</td>
+                    <td className="hide-lg">{i.order.factory.name}</td>
                     <td>{i.number}/{countByOrder.get(i.order.id) || 1}</td>
                     <td className="order-total text-right">{fmtCurrency(i.amount)}</td>
                     <td>{badge(i)}</td>

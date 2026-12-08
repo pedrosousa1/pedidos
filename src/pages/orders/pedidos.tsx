@@ -84,6 +84,22 @@ const CreateOrderPage: React.FC = () => {
       });
   }, []);
 
+  // Ao escolher o cliente, traz a observação do cadastro dele para o pedido.
+  // Não sobrescreve um texto que a pessoa já digitou à mão; só troca se o campo
+  // estiver vazio ou ainda tiver a observação do cliente anterior.
+  const handleClientChange = (value: string) => {
+    const id = Number(value) || null;
+    const previous = clients.find((c) => c.id === selectedClient);
+    const next = clients.find((c) => c.id === id);
+    setSelectedClient(id);
+
+    const current = clientObservation.trim();
+    const previousObservation = (previous?.observation || "").trim();
+    if (current === "" || current === previousObservation) {
+      setClientObservation(next?.observation || "");
+    }
+  };
+
   const getTotalValue = () =>
     cart.reduce((total, item) => {
       const unitPriceWithDiscount = applyCascadeDiscount(item.unitPrice, item.discount);
@@ -203,7 +219,7 @@ const CreateOrderPage: React.FC = () => {
               <label>Selecione o Cliente *</label>
               <select
                 value={selectedClient || ""}
-                onChange={(e) => setSelectedClient(Number(e.target.value))}
+                onChange={(e) => handleClientChange(e.target.value)}
                 required
               >
                 <option value="">Selecione o cliente</option>

@@ -26,7 +26,6 @@
 .filters-row .spacer { flex: 1; }
 
 .row-actions { display: inline-flex; gap: 6px; justify-content: center; flex-wrap: nowrap; }
-.orders-table td, .orders-table th { white-space: nowrap; }
 .row-actions .btn-icon-square { width: 34px; height: 34px; }
 
 .section-pad { padding: 1rem 1.25rem; }
@@ -48,9 +47,37 @@
 .client-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: var(--font-sm); color: var(--color-text-muted); }
 .client-stats strong { color: var(--color-text); }
 
-/* Células com texto longo: cortam com reticências em vez de alargar a tabela. */
-.orders-table td.cell-clip { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
-.orders-table th, .orders-table td { padding-left: 10px; padding-right: 10px; }
-.orders-table td.cell-clip { max-width: 140px; }
 .row-actions { gap: 4px; }
 .row-actions .btn-icon-square { width: 32px; height: 32px; }
+
+/* ===== TABELAS SEM BARRA DE ROLAGEM HORIZONTAL =====
+   Texto longo (ex: nome de cliente) quebra em mais de uma linha em vez de
+   alargar a tabela. Só o que não deve quebrar (número do pedido, valores,
+   etiquetas, botões e datas) fica em uma linha. Colunas secundárias somem em
+   telas menores (.hide-md / .hide-sm) para a tabela sempre caber na largura. */
+.table-wrap, .table-wrapper { overflow-x: visible; }
+.orders-table { table-layout: auto; width: 100%; }
+.orders-table th, .orders-table td {
+  padding-left: 10px;
+  padding-right: 10px;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.orders-table .order-number,
+.orders-table .order-total,
+.orders-table .badge,
+.orders-table .payment-badge,
+.orders-table .nw,
+.orders-table .row-actions { white-space: nowrap; }
+.orders-table td.nw, .orders-table th.nw { white-space: nowrap; }
+
+@media (max-width: 1400px) { .orders-table .hide-lg { display: none; } }
+@media (max-width: 1200px) { .orders-table .hide-md { display: none; } }
+@media (max-width: 1050px) { .orders-table .hide-sm { display: none; } }
+.orders-table .text-right, .orders-table .text-center { white-space: nowrap; }
+@media (max-width: 1200px) {
+  .orders-table th, .orders-table td { padding-left: 6px; padding-right: 6px; }
+  .row-actions { gap: 2px; }
+}
+/* Texto de uma linha só, com reticências (ex: resumo dos produtos). */
+.orders-table td.clip { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

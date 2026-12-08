@@ -230,7 +230,7 @@ const SalesTab: React.FC<SalesTabProps> = ({ onChanged }) => {
       ) : visibleOrders.length === 0 ? (
         <p className="no-orders-msg">Nenhum pedido encontrado para essa busca.</p>
       ) : (
-        <div style={{ overflowX: "auto" }}>
+        <div className="table-wrap">
           <table className="orders-table">
             <thead>
               <tr>
@@ -246,9 +246,9 @@ const SalesTab: React.FC<SalesTabProps> = ({ onChanged }) => {
                 </th>
                 <th>Data</th>
                 <th>Cliente</th>
-                <th>Fábrica</th>
-                <th>Produtos</th>
-                <th>Pagamento</th>
+                <th className="hide-lg">Fábrica</th>
+                <th className="hide-md">Produtos</th>
+                <th className="hide-sm">Pagamento</th>
                 <th>Total</th>
                 <th className="text-center">Ações</th>
               </tr>
@@ -257,11 +257,11 @@ const SalesTab: React.FC<SalesTabProps> = ({ onChanged }) => {
               {visibleOrders.map((o) => (
                 <tr key={o.id}>
                   <td><span className="order-number">{o.orderNumber}</span></td>
-                  <td>{fmtDate(o.createdAt)}</td>
-                  <td className="cell-clip"><strong>{o.client?.companyName}</strong></td>
-                  <td className="cell-clip">{o.factory?.name}</td>
-                  <td className="cell-clip">{getOrderSummary(o.items)}</td>
-                  <td>
+                  <td className="nw">{fmtDate(o.createdAt)}</td>
+                  <td><strong>{o.client?.companyName}</strong></td>
+                  <td className="hide-lg">{o.factory?.name}</td>
+                  <td className="hide-md clip" title={getOrderSummary(o.items)}>{getOrderSummary(o.items)}</td>
+                  <td className="hide-sm">
                     <span className={`payment-badge ${getPaymentClass(o.paymentMethod)}`}>
                       {getPaymentLabel(o)}
                     </span>

@@ -87,7 +87,7 @@ const TrashTab: React.FC<Props> = ({ onRestored }) => {
                 <th>Nº do Pedido</th>
                 <th>Excluído em</th>
                 <th>Cliente</th>
-                <th>Fábrica</th>
+                <th className="hide-md">Fábrica</th>
                 <th className="text-right">Total</th>
                 <th className="text-center">Ações</th>
               </tr>
@@ -96,9 +96,9 @@ const TrashTab: React.FC<Props> = ({ onRestored }) => {
               {orders.map((o) => (
                 <tr key={o.id}>
                   <td><span className="order-number">{o.orderNumber}</span></td>
-                  <td>{fmtDateTime(o.deletedAt)}</td>
+                  <td className="nw">{fmtDateTime(o.deletedAt)}</td>
                   <td><strong>{o.client.companyName}</strong></td>
-                  <td>{o.factory.name}</td>
+                  <td className="hide-md">{o.factory.name}</td>
                   <td className="order-total text-right">{fmtCurrency(total(o))}</td>
                   <td className="text-center">
                     <div className="row-actions">
