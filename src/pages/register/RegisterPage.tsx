@@ -40,6 +40,7 @@ function RegisterPage() {
         representation: representation.trim() || undefined,
         password,
       });
+      localStorage.removeItem("sellerProfile");
       localStorage.setItem("token", response.data.token);
       localStorage.setItem("sellerId", response.data.seller.id);
       navigate("/dashboard");

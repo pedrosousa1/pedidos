@@ -1,6 +1,6 @@
 /* FactoriesDetails usa Factories.css + index.css */
 .factory-details-page { display: flex; min-height: 100vh; }
-.factory-details-main { flex: 1; padding: 2.5rem; background: var(--color-bg); }
+.factory-details-main { flex: 1; min-width: 0; padding: 2rem 2.25rem; background: var(--color-bg); }
 
 .back-btn {
   display: inline-flex;
@@ -8,13 +8,14 @@
   gap: 8px;
   background: none;
   border: none;
-  color: var(--color-primary);
-  font-size: var(--font-md);
+  color: var(--color-text-muted);
+  font-size: var(--font-sm);
   font-weight: 600;
   font-family: 'Inter', sans-serif;
   cursor: pointer;
-  margin-bottom: 1.5rem;
-  padding: 0;
-  transition: color 0.2s;
+  margin-bottom: 1.1rem;
+  padding: 4px 8px 4px 0;
+  border-radius: 6px;
+  transition: color 0.15s, transform 0.15s;
 }
-.back-btn:hover { color: var(--color-primary-dark); }
+.back-btn:hover { color: var(--color-primary); transform: translateX(-2px); }

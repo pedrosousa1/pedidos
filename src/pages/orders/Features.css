@@ -1,0 +1,56 @@
+/* Layout auxiliar das abas de Pedidos, Clientes e Dashboard (usa os utilitários do index.css). */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 1.25rem;
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 16px;
+  margin-bottom: 1.5rem;
+}
+.charts-grid .chart-wide { grid-column: 1 / -1; }
+.chart-box { position: relative; height: 260px; }
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--color-border-soft, #e5e7eb);
+}
+.filters-row .spacer { flex: 1; }
+
+.row-actions { display: inline-flex; gap: 6px; justify-content: center; flex-wrap: nowrap; }
+.orders-table td, .orders-table th { white-space: nowrap; }
+.row-actions .btn-icon-square { width: 34px; height: 34px; }
+
+.section-pad { padding: 1rem 1.25rem; }
+
+.history-list { display: flex; flex-direction: column; gap: 8px; max-height: 340px; overflow-y: auto; }
+.history-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-border-soft, #e5e7eb);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-sm);
+}
+
+.goal-edit { display: inline-flex; gap: 8px; align-items: center; margin-top: 8px; }
+.goal-edit input { width: 140px; height: 34px; }
+
+.client-stats { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: var(--font-sm); color: var(--color-text-muted); }
+.client-stats strong { color: var(--color-text); }
+
+/* Células com texto longo: cortam com reticências em vez de alargar a tabela. */
+.orders-table td.cell-clip { max-width: 170px; overflow: hidden; text-overflow: ellipsis; }
+.orders-table th, .orders-table td { padding-left: 10px; padding-right: 10px; }
+.orders-table td.cell-clip { max-width: 140px; }
+.row-actions { gap: 4px; }
+.row-actions .btn-icon-square { width: 32px; height: 32px; }

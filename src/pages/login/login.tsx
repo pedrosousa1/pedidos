@@ -19,6 +19,7 @@ function LoginPage() {
     setLoading(true);
     try {
       const response = await api.post("/auth/login", { email, password });
+      localStorage.removeItem("sellerProfile");
       localStorage.setItem("token", response.data.token);
       localStorage.setItem("sellerId", response.data.seller.id);
       navigate("/dashboard");

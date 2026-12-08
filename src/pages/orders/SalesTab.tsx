@@ -16,7 +16,11 @@ import {
   FaTrash,
   FaSortAmountDown,
   FaSortAmountUp,
+  FaWhatsapp,
+  FaFileExcel,
 } from "react-icons/fa";
+import { downloadCSV } from "../../utils/csv";
+import { openWhatsApp } from "../../utils/whatsapp";
 
 interface OrderItem {
   quantity: number;
@@ -51,14 +55,7 @@ const calcOrderTotal = (items: OrderItem[]) =>
 
 const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-const fmtDate = (d: string) =>
-  new Date(d).toLocaleDateString("pt-BR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+const fmtDate = (d: string) => new Date(d).toLocaleDateString("pt-BR");
 
 const getOrderSummary = (items: OrderItem[]) =>
   items.length === 1
@@ -80,7 +77,12 @@ const getPaymentLabel = (order: Order) =>
 const normalize = (value: string) =>
   value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 
-const SalesTab: React.FC = () => {
+interface SalesTabProps {
+  // Avisa a página que parcelas a receber podem ter mudado (excluir/editar pedido).
+  onChanged?: () => void;
+}
+
+const SalesTab: React.FC<SalesTabProps> = ({ onChanged }) => {
   const navigate = useNavigate();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -149,13 +151,43 @@ const SalesTab: React.FC = () => {
     });
   };
 
+  const handleWhatsApp = (order: Order) => {
+    const total = fmt(calcOrderTotal(order.items));
+    const lines = [
+      `Olá! Segue o resumo do pedido ${order.orderNumber} (${order.factory?.name}):`,
+      ...order.items.map((i) => `• ${i.quantity}x ${i.product.name}`),
+      `Total: ${total}`,
+      `Pagamento: ${getPaymentLabel(order)}`,
+      "Qualquer dúvida estou à disposição.",
+    ];
+    const message = lines.join("\n");
+    openWhatsApp(order.buyerPhone || order.client?.phone, message);
+  };
+
+  const handleExport = () =>
+    downloadCSV(
+      "vendas",
+      ["Pedido", "Data", "Cliente", "Comprador", "Fábrica", "Itens", "Pagamento", "Total"],
+      visibleOrders.map((o) => [
+        o.orderNumber,
+        new Date(o.createdAt).toLocaleDateString("pt-BR"),
+        o.client?.companyName,
+        o.buyerName,
+        o.factory?.name,
+        o.items.reduce((sum, i) => sum + i.quantity, 0),
+        getPaymentLabel(o),
+        calcOrderTotal(o.items),
+      ])
+    );
+
   const handleDelete = () => {
     if (!orderToDelete) return;
     setDeleting(true);
     api
       .delete(`/orders/${orderToDelete.id}`)
       .then(() => {
-        notify.success(`Pedido ${orderToDelete.orderNumber} excluído com sucesso.`);
+        notify.success(`Pedido ${orderToDelete.orderNumber} movido para a lixeira.`);
+        onChanged?.();
         setOrders((prev) => prev.filter((o) => o.id !== orderToDelete.id));
         setOrderToDelete(null);
       })
@@ -182,6 +214,9 @@ const SalesTab: React.FC = () => {
               aria-label="Buscar pedido"
             />
           </div>
+          <button className="btn btn-ghost btn-icon-sm" onClick={handleExport} disabled={visibleOrders.length === 0} title="Baixar planilha (Excel/CSV)">
+            <FaFileExcel /> Excel/CSV
+          </button>
           <button className="btn btn-success" onClick={() => navigate("/pedidos/novo")}>
             <FaPlus /> Novo Pedido
           </button>
@@ -211,12 +246,11 @@ const SalesTab: React.FC = () => {
                 </th>
                 <th>Data</th>
                 <th>Cliente</th>
-                <th>Comprador</th>
                 <th>Fábrica</th>
                 <th>Produtos</th>
                 <th>Pagamento</th>
                 <th>Total</th>
-                <th style={{ textAlign: "center" }}>Ações</th>
+                <th className="text-center">Ações</th>
               </tr>
             </thead>
             <tbody>
@@ -224,10 +258,9 @@ const SalesTab: React.FC = () => {
                 <tr key={o.id}>
                   <td><span className="order-number">{o.orderNumber}</span></td>
                   <td>{fmtDate(o.createdAt)}</td>
-                  <td><strong>{o.client?.companyName}</strong></td>
-                  <td>{o.buyerName || "—"}</td>
-                  <td>{o.factory?.name}</td>
-                  <td>{getOrderSummary(o.items)}</td>
+                  <td className="cell-clip"><strong>{o.client?.companyName}</strong></td>
+                  <td className="cell-clip">{o.factory?.name}</td>
+                  <td className="cell-clip">{getOrderSummary(o.items)}</td>
                   <td>
                     <span className={`payment-badge ${getPaymentClass(o.paymentMethod)}`}>
                       {getPaymentLabel(o)}
@@ -235,27 +268,21 @@ const SalesTab: React.FC = () => {
                   </td>
                   <td className="order-total">{fmt(calcOrderTotal(o.items))}</td>
                   <td style={{ textAlign: "center" }}>
-                    <div style={{ display: "inline-flex", gap: "8px" }}>
-                      <button
-                        className="btn btn-ghost btn-icon-sm"
-                        onClick={() => navigate(`/pedidos/${o.id}/editar`)}
-                        title="Editar pedido"
-                      >
-                        <FaPencilAlt /> Editar
+                    <div className="row-actions">
+                      <button className="btn btn-ghost btn-icon-square" onClick={() => navigate(`/pedidos/${o.id}/editar`)} title="Editar pedido" aria-label="Editar pedido">
+                        <FaPencilAlt />
                       </button>
-                      <button className="btn btn-ghost btn-icon-sm" onClick={() => handleViewPDF(o)} title="Ver PDF">
-                        <FaFilePdf /> PDF
+                      <button className="btn btn-ghost btn-icon-square" onClick={() => handleViewPDF(o)} title="Gerar PDF" aria-label="Gerar PDF">
+                        <FaFilePdf />
                       </button>
-                      <button className="btn btn-ghost btn-icon-sm" onClick={() => setEmailOrder(o)} title="Enviar por e-mail">
-                        <FaEnvelope /> E-mail
+                      <button className="btn btn-ghost btn-icon-square" onClick={() => setEmailOrder(o)} title="Enviar por e-mail" aria-label="Enviar por e-mail">
+                        <FaEnvelope />
                       </button>
-                      <button
-                        className="btn btn-ghost btn-icon-sm"
-                        onClick={() => setOrderToDelete(o)}
-                        title="Excluir pedido"
-                        style={{ color: "var(--color-danger)" }}
-                      >
-                        <FaTrash /> Excluir
+                      <button className="btn btn-ghost btn-icon-square" onClick={() => handleWhatsApp(o)} title="Enviar pelo WhatsApp" aria-label="Enviar pelo WhatsApp" style={{ color: "#16a34a" }}>
+                        <FaWhatsapp />
+                      </button>
+                      <button className="btn btn-ghost btn-icon-square" onClick={() => setOrderToDelete(o)} title="Mover para a lixeira" aria-label="Mover para a lixeira" style={{ color: "var(--color-danger)" }}>
+                        <FaTrash />
                       </button>
                     </div>
                   </td>
@@ -280,15 +307,15 @@ const SalesTab: React.FC = () => {
 
       {orderToDelete && (
         <ConfirmModal
-          title="Excluir Pedido"
+          title="Mover para a lixeira"
           message={
             <>
               Tem certeza que deseja excluir o pedido <strong>{orderToDelete.orderNumber}</strong> de{" "}
-              <strong>{orderToDelete.client?.companyName}</strong>? Esta ação não pode ser desfeita e o número
-              do pedido não será reaproveitado.
+              <strong>{orderToDelete.client?.companyName}</strong>? Ele vai para a lixeira e pode ser restaurado
+              depois. O número do pedido não é reaproveitado.
             </>
           }
-          confirmLabel="Excluir"
+          confirmLabel="Mover para a lixeira"
           confirming={deleting}
           onConfirm={handleDelete}
           onCancel={() => setOrderToDelete(null)}

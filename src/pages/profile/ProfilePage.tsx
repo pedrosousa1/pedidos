@@ -15,6 +15,7 @@ import {
   FaTrash,
   FaCheck,
 } from "react-icons/fa";
+import { setCachedSeller } from "../../services/sellerCache";
 import "./Profile.css";
 
 interface SellerProfile {
@@ -96,7 +97,8 @@ const ProfilePage: React.FC = () => {
     setSaving(true);
     api
       .put("/auth/me", data)
-      .then(() => {
+      .then((res) => {
+        setCachedSeller(res.data);
         notify.success("Perfil atualizado com sucesso!");
         setNewPassword("");
         setConfirmPassword("");
@@ -243,7 +245,7 @@ const ProfilePage: React.FC = () => {
             <button
               type="button"
               className="btn btn-ghost"
-              style={{ fontSize: "1.1rem", padding: "0 24px", height: "64px" }}
+             
               onClick={() => navigate("/dashboard")}
               disabled={saving}
             >
@@ -252,7 +254,7 @@ const ProfilePage: React.FC = () => {
             <button
               type="submit"
               className="btn btn-success"
-              style={{ fontSize: "1.2rem", padding: "0 30px", height: "64px" }}
+             
               disabled={saving}
             >
               <FaCheck /> {saving ? "Salvando..." : "Salvar Alterações"}

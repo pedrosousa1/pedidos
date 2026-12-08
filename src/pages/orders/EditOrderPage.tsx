@@ -277,7 +277,7 @@ const EditOrderPage: React.FC = () => {
           <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end', gap: '1rem' }}>
             <button
               className="btn btn-ghost"
-              style={{ fontSize: '1.1rem', padding: '0 24px', height: '64px' }}
+             
               onClick={() => navigate("/pedidos")}
               disabled={submitting}
             >
@@ -285,7 +285,7 @@ const EditOrderPage: React.FC = () => {
             </button>
             <button
               className="btn btn-success"
-              style={{ fontSize: '1.2rem', padding: '0 30px', height: '64px' }}
+             
               onClick={handleSubmit}
               disabled={cart.length === 0 || submitting}
             >

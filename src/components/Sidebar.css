@@ -2,7 +2,7 @@
 .sidebar {
   width: var(--sidebar-w);
   min-height: 100vh;
-  background: var(--color-sidebar);
+  background: linear-gradient(180deg, #14264a 0%, var(--color-sidebar) 100%);
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -10,88 +10,118 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto;
 }
 
 .sidebar-header {
-  padding: 2rem 1.5rem;
-  border-bottom: 1px solid rgba(255,255,255,0.12);
+  padding: 1.75rem 1.25rem 1.25rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
-  background: rgba(0,0,0,0.15);
+  gap: 0.6rem;
+  margin: 0 0.75rem;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
 }
 
 .seller-logo {
-  width: 88px;
-  height: 88px;
+  width: 72px;
+  height: 72px;
   border-radius: 50%;
   object-fit: cover;
-  border: 3px solid rgba(255,255,255,0.3);
-  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  border: 2px solid rgba(255,255,255,0.22);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.3);
+}
+
+.seller-avatar-initials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #3b82f6, #6366f1);
+  color: #ffffff;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  user-select: none;
 }
 
 .sidebar-header h3 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
   color: #ffffff;
   text-align: center;
   line-height: 1.3;
+  word-break: break-word;
 }
 
 .sidebar-header span {
-  font-size: 14px;
-  color: rgba(255,255,255,0.55);
+  font-size: 12.5px;
+  color: rgba(255,255,255,0.62);
+  text-align: center;
 }
 
 /* ===== NAV LINKS ===== */
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  padding: 1.5rem 1rem;
-  gap: 6px;
+  padding: 1.1rem 0.75rem;
+  gap: 4px;
   flex: 1;
 }
 
 .sidebar-nav a {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  color: rgba(255,255,255,0.75);
+  gap: 12px;
+  color: rgba(255,255,255,0.74);
   text-decoration: none;
-  padding: 14px 16px;
+  padding: 10px 14px;
   border-radius: 10px;
-  font-size: 17px;
+  font-size: 14.5px;
   font-weight: 500;
-  transition: background 0.2s, color 0.2s;
-  letter-spacing: 0.01em;
+  transition: background 0.15s, color 0.15s;
 }
 
 .sidebar-nav a:hover {
-  background: rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.07);
   color: #ffffff;
 }
 
 .sidebar-nav a.active {
-  background: var(--color-primary);
+  background: rgba(59, 130, 246, 0.2);
   color: #ffffff;
-  font-weight: 700;
-  box-shadow: 0 4px 12px rgba(26, 86, 219, 0.4);
+  font-weight: 600;
 }
+
+.sidebar-nav a.active::before {
+  content: "";
+  position: absolute;
+  left: -0.75rem;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: #60a5fa;
+}
+
+.sidebar-nav a.active .nav-icon { color: #93c5fd; }
 
 .nav-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
-  width: 26px;
+  font-size: 16px;
+  width: 22px;
   flex-shrink: 0;
 }
 
 /* ===== LOGOUT ===== */
 .sidebar-footer {
-  padding: 1rem 1rem 2rem;
-  border-top: 1px solid rgba(255,255,255,0.1);
+  padding: 0.75rem 0.75rem 1.25rem;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  margin: 0 0.75rem;
+  padding-left: 0;
+  padding-right: 0;
 }
 
 .logout-button {
@@ -99,20 +129,54 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 14px 16px;
-  background: rgba(192, 23, 42, 0.2);
-  color: #ff8a80;
-  border: 1.5px solid rgba(192, 23, 42, 0.4);
+  padding: 10px 14px;
+  background: transparent;
+  color: rgba(255,255,255,0.7);
+  border: none;
   border-radius: 10px;
-  font-size: 17px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 500;
   cursor: pointer;
-  transition: background 0.2s, color 0.2s;
+  transition: background 0.15s, color 0.15s;
   font-family: 'Inter', sans-serif;
 }
 
 .logout-button:hover {
-  background: var(--color-danger);
-  color: #ffffff;
-  border-color: var(--color-danger);
+  background: rgba(248, 113, 113, 0.16);
+  color: #fecaca;
+}
+
+/* ===== RESPONSIVO: sidebar vira barra superior compacta ===== */
+@media (max-width: 900px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    overflow: visible;
+    padding: 0.4rem 0.75rem;
+    gap: 0.5rem;
+  }
+  .sidebar-header { display: none; }
+  .sidebar-nav {
+    flex-direction: row;
+    padding: 0;
+    gap: 2px;
+    overflow-x: auto;
+    flex: 1;
+    scrollbar-width: none;
+  }
+  .sidebar-nav::-webkit-scrollbar { display: none; }
+  .sidebar-nav a { padding: 8px 12px; font-size: 13px; white-space: nowrap; gap: 8px; }
+  .sidebar-nav a.active::before { display: none; }
+  .sidebar-footer { border: none; margin: 0; padding: 0; }
+  .logout-button { width: auto; padding: 8px 12px; font-size: 13px; }
+
+  /* O contêiner de cada página usa flex em linha: empilha menu e conteúdo. */
+  .dashboard-container, .orders-container, .clients-container, .factories-page,
+  .factory-details-page, .profile-container, .page-layout { flex-direction: column; }
 }

@@ -21,7 +21,13 @@ import {
   FaTrash,
   FaPencilAlt,
   FaSearch,
+  FaHistory,
+  FaFileExcel,
+  FaClock,
 } from "react-icons/fa";
+import { downloadCSV } from "../../utils/csv";
+import { fmtCurrency, fmtDate, daysBetween } from "../../utils/format";
+import "../orders/Features.css";
 import "./Clients.css";
 
 interface Client {
@@ -34,6 +40,33 @@ interface Client {
   phone: string;
   active: boolean;
 }
+
+interface ClientStats {
+  clientId: number;
+  ordersCount: number;
+  totalSpent: number;
+  averageTicket: number;
+  lastOrderAt: string;
+}
+
+interface HistoryOrder {
+  id: number;
+  orderNumber: string;
+  createdAt: string;
+  paymentMethod: string;
+  factoryName: string;
+  total: number;
+}
+
+const STALE_KEY = "clientStaleDays";
+const readStaleDays = () => {
+  try {
+    const n = Number(localStorage.getItem(STALE_KEY));
+    return Number.isFinite(n) && n > 0 ? n : 30;
+  } catch {
+    return 30;
+  }
+};
 
 interface NewClient {
   companyName: string;
@@ -93,6 +126,13 @@ const ClientsPage: React.FC = () => {
   const [cnpjAutoFilled, setCnpjAutoFilled] = useState(false);
 
   const [clientSearch, setClientSearch] = useState("");
+  const [stats, setStats] = useState<Record<number, ClientStats>>({});
+  // Cliente é considerado "parado" se não compra há mais que este número de dias.
+  const [staleDays, setStaleDays] = useState<number>(readStaleDays);
+  const [onlyStale, setOnlyStale] = useState(false);
+  const [historyClient, setHistoryClient] = useState<Client | null>(null);
+  const [history, setHistory] = useState<HistoryOrder[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const [clientToDelete, setClientToDelete] = useState<Client | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -119,7 +159,66 @@ const ClientsPage: React.FC = () => {
 
   useEffect(() => {
     fetchClients();
+    api
+      .get("/clients/stats")
+      .then((res) => setStats(Object.fromEntries((res.data as ClientStats[]).map((st) => [st.clientId, st]))))
+      .catch((err) => console.error("Erro ao buscar estatísticas dos clientes:", err));
   }, []);
+
+  const changeStaleDays = (value: string) => {
+    const n = Math.max(1, Math.floor(Number(value) || 1));
+    setStaleDays(n);
+    try {
+      localStorage.setItem(STALE_KEY, String(n));
+    } catch {
+      // sem armazenamento: vale só nesta sessão
+    }
+  };
+
+  // Dias desde a última compra (null = nunca comprou).
+  const daysSinceLastOrder = (clientId: number) => {
+    const st = stats[clientId];
+    return st ? daysBetween(new Date(st.lastOrderAt), new Date()) : null;
+  };
+
+  const isStale = (c: Client) => {
+    if (!c.active) return false;
+    const d = daysSinceLastOrder(c.id);
+    return d === null || d > staleDays;
+  };
+
+  const openHistory = (client: Client) => {
+    setHistoryClient(client);
+    setHistory([]);
+    setLoadingHistory(true);
+    api
+      .get(`/clients/${client.id}/history`)
+      .then((res) => setHistory(res.data))
+      .catch((err) => notify.apiError(err, "Não foi possível carregar o histórico do cliente."))
+      .finally(() => setLoadingHistory(false));
+  };
+
+  const exportClients = () =>
+    downloadCSV(
+      "clientes",
+      ["Cliente", "CNPJ", "Inscrição Estadual", "E-mail", "Telefone", "Endereço", "Situação", "Pedidos", "Total comprado", "Ticket médio", "Última compra"],
+      clients.map((c) => {
+        const st = stats[c.id];
+        return [
+          c.companyName,
+          c.cnpj,
+          c.stateInscr,
+          c.email,
+          c.phone,
+          c.address,
+          c.active ? "Ativo" : "Inativo",
+          st?.ordersCount ?? 0,
+          st?.totalSpent ?? 0,
+          st?.averageTicket ?? 0,
+          st ? fmtDate(st.lastOrderAt) : "",
+        ];
+      })
+    );
 
   const handleToggleActive = (client: Client, nextActive: boolean) => {
     // Atualização otimista para resposta visual imediata
@@ -371,6 +470,7 @@ const ClientsPage: React.FC = () => {
   const clientTermDigits = clientSearch.replace(/\D/g, "");
   const visibleClients = [...clients]
     .sort((a, b) => a.companyName.localeCompare(b.companyName, "pt-BR", { sensitivity: "base" }))
+    .filter((c) => !onlyStale || isStale(c))
     .filter(
       (c) =>
         !clientTerm ||
@@ -380,6 +480,8 @@ const ClientsPage: React.FC = () => {
           ((c.cnpj || "").replace(/\D/g, "").includes(clientTermDigits) ||
             (c.phone || "").replace(/\D/g, "").includes(clientTermDigits)))
     );
+
+  const staleCount = clients.filter(isStale).length;
 
   return (
     <div className="clients-container">
@@ -392,21 +494,46 @@ const ClientsPage: React.FC = () => {
             <h1><FaUsers className="page-title-icon" /> Clientes</h1>
             <p>{clients.length} cliente(s) cadastrado(s)</p>
           </div>
-          <button className="btn btn-success" onClick={() => setShowModal(true)}>
-            <FaPlus /> Novo Cliente
-          </button>
+          <div className="orders-toolbar-actions">
+            <button className="btn btn-ghost btn-icon-sm" onClick={exportClients} disabled={clients.length === 0}>
+              <FaFileExcel /> Excel/CSV
+            </button>
+            <button className="btn btn-success" onClick={() => setShowModal(true)}>
+              <FaPlus /> Novo Cliente
+            </button>
+          </div>
         </div>
 
         {clients.length > 0 && (
-          <div className="order-search-bar" style={{ maxWidth: "420px", marginBottom: "1.25rem" }}>
-            <FaSearch className="order-search-icon" />
-            <input
-              type="text"
-              value={clientSearch}
-              onChange={(e) => setClientSearch(e.target.value)}
-              placeholder="Buscar cliente por nome, CNPJ, e-mail ou telefone..."
-              aria-label="Buscar cliente"
-            />
+          <div className="toolbar" style={{ marginBottom: "1.25rem", flexWrap: "wrap", display: "flex", gap: "12px", alignItems: "center" }}>
+            <div className="order-search-bar" style={{ width: "420px", maxWidth: "100%" }}>
+              <FaSearch className="order-search-icon" />
+              <input
+                type="text"
+                value={clientSearch}
+                onChange={(e) => setClientSearch(e.target.value)}
+                placeholder="Buscar cliente por nome, CNPJ, e-mail ou telefone..."
+                aria-label="Buscar cliente"
+              />
+            </div>
+            <button
+              type="button"
+              className={`chip ${onlyStale ? "active" : ""}`}
+              onClick={() => setOnlyStale((v) => !v)}
+              title="Mostrar só clientes ativos que estão sem comprar"
+            >
+              <FaClock /> Sem comprar há mais de
+              <input
+                type="number"
+                min={1}
+                value={staleDays}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) => changeStaleDays(e.target.value)}
+                aria-label="Dias sem comprar"
+                style={{ width: "58px", height: "26px", padding: "0 6px", margin: "0 4px" }}
+              />
+              dias ({staleCount})
+            </button>
           </div>
         )}
 
@@ -428,6 +555,15 @@ const ClientsPage: React.FC = () => {
                     <FaBuilding className="card-icon" /> {client.companyName}
                   </span>
                   <div className="client-card-actions">
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-icon-square"
+                      onClick={() => openHistory(client)}
+                      title="Histórico de compras"
+                      aria-label="Histórico de compras"
+                    >
+                      <FaHistory />
+                    </button>
                     <ToggleSwitch
                       checked={client.active}
                       onChange={(next) => handleToggleActive(client, next)}
@@ -468,9 +604,73 @@ const ClientsPage: React.FC = () => {
                   <div className="client-info-row" style={{ flexDirection: 'column', alignItems: 'flex-start' }}>
                     <span><FaMapMarkerAlt className="row-icon" /> {client.address}</span>
                   </div>
+                  {(() => {
+                    const st = stats[client.id];
+                    const days = daysSinceLastOrder(client.id);
+                    return (
+                      <div className="client-stats">
+                        {st ? (
+                          <>
+                            <span><strong>{st.ordersCount}</strong> pedido(s)</span>
+                            <span>Total <strong>{fmtCurrency(st.totalSpent)}</strong></span>
+                            <span>Ticket médio <strong>{fmtCurrency(st.averageTicket)}</strong></span>
+                            <span>Última compra <strong>{fmtDate(st.lastOrderAt)}</strong></span>
+                          </>
+                        ) : (
+                          <span>Ainda não comprou</span>
+                        )}
+                        {isStale(client) && (
+                          <span className="badge badge-warning">
+                            {days === null ? "Nunca comprou" : `Sem comprar há ${days} dias`}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {/* Modal Histórico de compras */}
+        {historyClient && (
+          <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setHistoryClient(null); }}>
+            <div className="modal" style={{ maxWidth: "620px" }}>
+              <div className="modal-header">
+                <h2><FaHistory className="modal-title-icon" /> {historyClient.companyName}</h2>
+                <button type="button" className="modal-close" aria-label="Fechar" onClick={() => setHistoryClient(null)}><FaTimes /></button>
+              </div>
+              <div className="modal-body">
+                {stats[historyClient.id] && (
+                  <div className="stats-grid">
+                    <div className="stat-card"><div className="stat-label">Pedidos</div><div className="stat-value">{stats[historyClient.id].ordersCount}</div></div>
+                    <div className="stat-card"><div className="stat-label">Total comprado</div><div className="stat-value">{fmtCurrency(stats[historyClient.id].totalSpent)}</div></div>
+                    <div className="stat-card"><div className="stat-label">Ticket médio</div><div className="stat-value">{fmtCurrency(stats[historyClient.id].averageTicket)}</div></div>
+                  </div>
+                )}
+                {loadingHistory ? (
+                  <p>Carregando...</p>
+                ) : history.length === 0 ? (
+                  <p className="text-muted">Este cliente ainda não tem pedidos.</p>
+                ) : (
+                  <div className="history-list">
+                    {history.map((h) => (
+                      <div key={h.id} className="history-item">
+                        <div>
+                          <span className="order-number">{h.orderNumber}</span> · {fmtDate(h.createdAt)}
+                          <div className="text-muted">{h.factoryName} · {h.paymentMethod}</div>
+                        </div>
+                        <strong>{fmtCurrency(h.total)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="modal-footer">
+                <button type="button" className="btn btn-ghost" onClick={() => setHistoryClient(null)}>Fechar</button>
+              </div>
+            </div>
           </div>
         )}
 
@@ -480,7 +680,7 @@ const ClientsPage: React.FC = () => {
             <div className="modal" style={{ maxWidth: '640px' }}>
               <div className="modal-header">
                 <h2><FaUsers className="modal-title-icon" /> Novo Cliente</h2>
-                <button className="modal-close" onClick={() => setShowModal(false)}><FaTimes /></button>
+                <button type="button" className="modal-close" aria-label="Fechar" onClick={() => setShowModal(false)}><FaTimes /></button>
               </div>
 
               <form onSubmit={handleSubmit}>
@@ -591,7 +791,7 @@ const ClientsPage: React.FC = () => {
             <div className="modal" style={{ maxWidth: '640px' }}>
               <div className="modal-header">
                 <h2><FaPencilAlt className="modal-title-icon" /> Editar Cliente</h2>
-                <button className="modal-close" onClick={() => setEditingClient(null)}><FaTimes /></button>
+                <button type="button" className="modal-close" aria-label="Fechar" onClick={() => setEditingClient(null)}><FaTimes /></button>
               </div>
 
               <form onSubmit={handleEditSubmit}>

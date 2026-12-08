@@ -94,7 +94,7 @@ const SendOrderEmailModal: React.FC<SendOrderEmailModalProps> = ({
       <div className="modal send-email-modal">
         <div className="modal-header">
           <h2><FaEnvelope className="modal-title-icon" /> Enviar Pedido {orderNumber} por E-mail</h2>
-          <button className="modal-close" onClick={onClose}><FaTimes /></button>
+          <button type="button" className="modal-close" aria-label="Fechar" onClick={onClose}><FaTimes /></button>
         </div>
 
         <div className="modal-body">

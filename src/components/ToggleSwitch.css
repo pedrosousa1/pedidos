@@ -13,7 +13,7 @@
   height: 22px;
   border-radius: 999px;
   border: none;
-  background: #d7dde3;
+  background: #cfd6e0;
   cursor: pointer;
   padding: 0;
   transition: background 0.2s ease;
@@ -22,7 +22,7 @@
 
 .toggle-switch:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(26, 86, 219, 0.22);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25);
 }
 
 .toggle-switch:disabled {

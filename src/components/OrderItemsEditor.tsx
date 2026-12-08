@@ -263,6 +263,7 @@ const OrderItemsEditor: React.FC<OrderItemsEditorProps> = ({
                     className="btn btn-ghost btn-icon-square"
                     onClick={() => openEditProduct(product)}
                     title="Editar produto"
+                    aria-label="Editar produto"
                   >
                     <FaPencilAlt />
                   </button>
@@ -388,7 +389,7 @@ const OrderItemsEditor: React.FC<OrderItemsEditorProps> = ({
               onChange={(e) => onFreightTypeChange(e.target.value)}
               style={{ width: '24px', height: '24px' }}
             />
-            <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>CIF</span>
+            <span style={{ fontWeight: 600 }}>CIF</span>
           </label>
 
           <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
@@ -400,7 +401,7 @@ const OrderItemsEditor: React.FC<OrderItemsEditorProps> = ({
               onChange={(e) => onFreightTypeChange(e.target.value)}
               style={{ width: '24px', height: '24px' }}
             />
-            <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>FOB</span>
+            <span style={{ fontWeight: 600 }}>FOB</span>
           </label>
         </div>
         <p style={{ color: '#666', fontSize: '0.9rem', margin: 0, lineHeight: 1.5 }}>
@@ -415,12 +416,12 @@ const OrderItemsEditor: React.FC<OrderItemsEditorProps> = ({
           <div className="modal" style={{ maxWidth: '500px' }}>
             <div className="modal-header">
               <h2><FaBoxOpen className="modal-title-icon" /> Adicionar ao Pedido</h2>
-              <button className="modal-close" onClick={() => setShowProductModal(false)}><FaTimes /></button>
+              <button type="button" className="modal-close" aria-label="Fechar" onClick={() => setShowProductModal(false)}><FaTimes /></button>
             </div>
 
             <div className="modal-body">
               <div style={{ background: 'var(--color-bg)', padding: '15px', borderRadius: '8px', marginBottom: '15px' }}>
-                <h4 style={{ fontSize: '1.2rem', margin: '0 0 5px 0' }}>{selectedProduct.name}</h4>
+                <h4 style={{ margin: '0 0 5px 0' }}>{selectedProduct.name}</h4>
                 <p style={{ margin: 0, color: '#666' }}>Código: {selectedProduct.code}</p>
                 {selectedProduct.unitPrice != null && (
                   <p style={{ margin: '5px 0 0 0', color: '#666', fontSize: '0.9rem' }}>
@@ -503,7 +504,7 @@ const OrderItemsEditor: React.FC<OrderItemsEditorProps> = ({
           <div className="modal">
             <div className="modal-header">
               <h2><FaBoxOpen className="modal-title-icon" /> Editar Produto</h2>
-              <button type="button" className="modal-close" onClick={() => setEditingProduct(null)}><FaTimes /></button>
+              <button type="button" className="modal-close" aria-label="Fechar" onClick={() => setEditingProduct(null)}><FaTimes /></button>
             </div>
             <form onSubmit={handleSaveProduct}>
               <div className="modal-body">

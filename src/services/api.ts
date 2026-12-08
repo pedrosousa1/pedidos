@@ -32,6 +32,7 @@ api.interceptors.response.use(
       toast.error(message);
       localStorage.removeItem('token');
       localStorage.removeItem('sellerId');
+      localStorage.removeItem('sellerProfile');
       window.location.href = '/';
       return Promise.reject(error);
     }

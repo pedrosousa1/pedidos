@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   FaChartPie,
@@ -8,39 +8,38 @@ import {
   FaUserCircle,
   FaSignOutAlt,
 } from "react-icons/fa";
-import api from "../services/api";
+import { useSeller, clearCachedSeller } from "../services/sellerCache";
+import SellerAvatar from "./SellerAvatar";
 import "./Sidebar.css";
 
-interface Seller {
-  id: number;
-  name: string;
-  logo: string;
-  representation?: string | null;
-}
-
 function Sidebar() {
-  const [seller, setSeller] = useState<Seller | null>(null);
+  const { seller } = useSeller();
   const navigate = useNavigate();
 
+  // Marca a área de conteúdo (irmã do menu) como alvo do link "Pular para o conteúdo".
   useEffect(() => {
-    api
-      .get("/auth/me")
-      .then((res) => setSeller(res.data))
-      .catch((err) => console.error("Erro ao buscar vendedor:", err));
+    const content = document.querySelector(".sidebar")?.nextElementSibling;
+    if (content) {
+      content.id = "conteudo-principal";
+      content.setAttribute("tabindex", "-1");
+    }
   }, []);
 
   const handleLogout = () => {
+    clearCachedSeller();
     localStorage.removeItem("sellerId");
     localStorage.removeItem("token");
     navigate("/");
   };
 
   return (
+    <>
+    <a href="#conteudo-principal" className="skip-link">Pular para o conteúdo</a>
     <div className="sidebar">
       <div className="sidebar-header">
         {seller ? (
           <>
-            <img src={seller.logo} alt="Logo" className="seller-logo" />
+            <SellerAvatar name={seller.name} logo={seller.logo} />
             <h3>{seller.name}</h3>
             <span>{seller.representation || "Representação"}</span>
           </>
@@ -73,6 +72,7 @@ function Sidebar() {
         </button>
       </div>
     </div>
+    </>
   );
 }
 

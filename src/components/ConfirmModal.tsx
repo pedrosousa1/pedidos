@@ -29,7 +29,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
       <div className="modal" style={{ maxWidth: "460px" }}>
         <div className="modal-header">
           <h2><FaExclamationTriangle className="modal-title-icon" style={{ color: "var(--color-danger)" }} /> {title}</h2>
-          <button className="modal-close" onClick={onCancel}><FaTimes /></button>
+          <button type="button" className="modal-close" aria-label="Fechar" onClick={onCancel}><FaTimes /></button>
         </div>
         <div className="modal-body">
           <p style={{ color: "var(--color-text)", lineHeight: 1.5 }}>{message}</p>

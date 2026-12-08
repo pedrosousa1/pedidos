@@ -1,11 +1,22 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  BarElement,
+  ArcElement,
+  Tooltip,
+  Legend,
+} from "chart.js";
+import { Bar, Doughnut } from "react-chartjs-2";
 import api from "../../services/api";
 import Sidebar from "../../components/Sidebar";
-import { generateOrderPDF } from "../../utils/pdfGenerator";
-import { notify } from "../../utils/notify";
+import { notify, getErrorMessage } from "../../utils/notify";
 import { applyCascadeDiscount } from "../../utils/discount";
-import SendOrderEmailModal from "../../components/SendOrderEmailModal";
+import { fmtCurrency, fmtDateTime, monthLabel, daysBetween } from "../../utils/format";
+import { useSeller, setCachedSeller } from "../../services/sellerCache";
+import { maskCurrency } from "../../utils/masks";
 import {
   FaChartPie,
   FaCalendarDay,
@@ -13,48 +24,20 @@ import {
   FaChartLine,
   FaBoxes,
   FaClipboardList,
-  FaFilePdf,
-  FaEnvelope,
+  FaBullseye,
   FaPencilAlt,
-  FaSearch,
+  FaCheck,
+  FaTimes,
+  FaExclamationTriangle,
 } from "react-icons/fa";
 import "./Dashboard.css";
+import "../orders/Features.css";
 
-interface OrderItemLike {
-  quantity: number;
-  unitPrice: number;
-  discount?: string;
-}
-
-// Funções puras (não dependem de estado do componente), definidas fora
-// para não precisarem entrar nas dependências do useEffect.
-const calcOrderTotal = (items: OrderItemLike[]) =>
-  items.reduce((s, i) => s + i.quantity * applyCascadeDiscount(i.unitPrice, i.discount), 0);
-
-const calcTotals = (orders: { createdAt: string; items: OrderItemLike[] }[]) => {
-  const now = new Date();
-  let day = 0, month = 0, year = 0;
-  orders.forEach((o) => {
-    const total = calcOrderTotal(o.items);
-    const d = new Date(o.createdAt);
-    if (d.getFullYear() === now.getFullYear()) {
-      year += total;
-      if (d.getMonth() === now.getMonth()) {
-        month += total;
-        if (d.getDate() === now.getDate()) day += total;
-      }
-    }
-  });
-  return { day, month, year };
-};
+ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
 
 interface OrderItem {
   quantity: number;
-  // Preço "congelado" no momento em que o pedido foi feito.
   unitPrice: number;
-  product: { name: string; unitPrice: number | null };
-  type?: string;
-  observation?: string;
   discount?: string;
 }
 
@@ -62,105 +45,125 @@ interface Order {
   id: number;
   orderNumber: string;
   createdAt: string;
-  buyerName: string;
-  buyerPhone?: string;
-  sellerName?: string | null;
-  clientObservation?: string | null;
-  paymentMethod: string;
-  paymentTerms?: string | null;
   items: OrderItem[];
-  client: any;
-  factory: any;
-  seller: any;
-  description?: string;
-  freightType?: string;
+  client: { id: number; companyName: string };
+  factory: { id: number; name: string };
 }
+
+interface Installment {
+  amount: number;
+  dueDate: string;
+  paidAt: string | null;
+}
+
+const PALETTE = ["#2563eb", "#16a34a", "#f59e0b", "#dc2626", "#7c3aed", "#0891b2", "#db2777", "#65a30d", "#ea580c", "#475569"];
+
+const orderTotal = (items: OrderItem[]) =>
+  items.reduce((s, i) => s + i.quantity * applyCascadeDiscount(i.unitPrice, i.discount), 0);
 
 const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
+  const { seller } = useSeller();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [totals, setTotals] = useState({ day: 0, month: 0, year: 0 });
-  const [emailOrder, setEmailOrder] = useState<Order | null>(null);
-  // Busca por número do pedido: usada para localizar rapidamente um pedido
-  // na hora de "dar baixa" (confirmar pagamento), que é feito pelo número.
-  const [orderSearch, setOrderSearch] = useState("");
+  const [installments, setInstallments] = useState<Installment[]>([]);
+  const [editingGoal, setEditingGoal] = useState(false);
+  const [goalInput, setGoalInput] = useState("");
+  const [savingGoal, setSavingGoal] = useState(false);
 
   useEffect(() => {
-    api.get("/orders")
-      .then((res) => {
-        const data: Order[] = res.data;
-        setOrders(data);
-        setTotals(calcTotals(data));
-      })
+    api
+      .get("/orders")
+      .then((res) => setOrders(res.data))
       .catch((err) => {
         console.error("Erro ao buscar pedidos:", err);
         notify.apiError(err, "Não foi possível carregar os pedidos.");
       })
       .finally(() => setLoading(false));
+
+    api
+      .get("/receivables")
+      .then((res) => setInstallments(res.data))
+      .catch((err) => console.error("Erro ao buscar contas a receber:", err));
   }, []);
 
-  const fmt = (v: number) =>
-    v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const data = useMemo(() => {
+    const now = new Date();
+    let day = 0, month = 0, year = 0;
+    // Últimos 12 meses (do mais antigo ao atual).
+    const months = Array.from({ length: 12 }, (_, k) => {
+      const d = new Date(now.getFullYear(), now.getMonth() - (11 - k), 1);
+      return { year: d.getFullYear(), month: d.getMonth(), total: 0 };
+    });
+    const byFactory = new Map<string, number>();
+    const byClient = new Map<string, number>();
 
-  const fmtDate = (d: string) =>
-    new Date(d).toLocaleDateString("pt-BR", {
-      day: "2-digit", month: "2-digit", year: "numeric",
-      hour: "2-digit", minute: "2-digit",
+    orders.forEach((o) => {
+      const total = orderTotal(o.items);
+      const d = new Date(o.createdAt);
+      const slot = months.find((m) => m.year === d.getFullYear() && m.month === d.getMonth());
+      if (slot) slot.total += total;
+      if (d.getFullYear() === now.getFullYear()) {
+        year += total;
+        byFactory.set(o.factory.name, (byFactory.get(o.factory.name) || 0) + total);
+        byClient.set(o.client.companyName, (byClient.get(o.client.companyName) || 0) + total);
+        if (d.getMonth() === now.getMonth()) {
+          month += total;
+          if (d.getDate() === now.getDate()) day += total;
+        }
+      }
     });
 
-  const getOrderSummary = (items: OrderItem[]) =>
-    items.length === 1
-      ? `${items[0].quantity}x ${items[0].product.name}`
-      : `${items.length} produtos (${items.reduce((s, i) => s + i.quantity, 0)} itens)`;
+    const sorted = (m: Map<string, number>, limit: number) =>
+      Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, limit);
 
-  const getPaymentClass = (method: string) => {
-    const m = method.toLowerCase();
-    if (m.includes("pix")) return "pix";
-    if (m.includes("boleto")) return "boleto";
-    if (m.includes("cartão") || m.includes("cartao")) return "cartao";
-    if (m.includes("dinheiro")) return "dinheiro";
-    return "prazo";
-  };
+    return { day, month, year, months, factories: sorted(byFactory, 8), clients: sorted(byClient, 8) };
+  }, [orders]);
 
-  // Rótulo do badge de pagamento: mostra o prazo junto quando houver
-  // (ex: "Boleto (30/60/90 dias)"), pois é a informação que o vendedor
-  // mais precisa ver de imediato ao localizar o pedido.
-  const getPaymentLabel = (order: Order) =>
-    order.paymentTerms ? `${order.paymentMethod} (${order.paymentTerms} dias)` : order.paymentMethod;
-
-  const normalize = (value: string) => value.toLowerCase().trim();
-
-  const filteredOrders = orderSearch.trim()
-    ? orders.filter((o) => normalize(o.orderNumber).includes(normalize(orderSearch)))
-    : orders;
-
-  const handleViewPDF = (order: Order) => {
-    generateOrderPDF({
-      orderNumber: order.orderNumber,
-      date: new Date(order.createdAt).toLocaleDateString("pt-BR"),
-      client: order.client,
-      seller: order.seller,
-      factory: order.factory,
-      cart: order.items.map((i) => ({
-        product: i.product as any,
-        type: i.type,
-        observation: i.observation,
-        discount: i.discount,
-        quantity: i.quantity,
-        unitPrice: i.unitPrice,
-      })),
-      buyerName: order.buyerName,
-      buyerPhone: order.buyerPhone,
-      sellerName: order.sellerName || "",
-      clientObservation: order.clientObservation || "",
-      paymentMethod: order.paymentMethod,
-      paymentTerms: order.paymentTerms || "",
-      freightType: order.freightType,
-      description: order.description || "",
-      total: calcOrderTotal(order.items),
+  const receivableAlert = useMemo(() => {
+    const now = new Date();
+    let overdue = 0, overdueSum = 0;
+    installments.forEach((i) => {
+      if (!i.paidAt && daysBetween(now, new Date(i.dueDate)) < 0) {
+        overdue++;
+        overdueSum += i.amount;
+      }
     });
+    return { overdue, overdueSum };
+  }, [installments]);
+
+  const goal = seller?.monthlyGoal ?? null;
+  const goalPct = goal ? Math.min(100, (data.month / goal) * 100) : 0;
+
+  const startEditGoal = () => {
+    setGoalInput(goal ? maskCurrency(goal) : "");
+    setEditingGoal(true);
   };
+
+  const saveGoal = () => {
+    const value = goalInput.trim() === "" ? null : parseFloat(goalInput.replace(/\./g, "").replace(",", "."));
+    if (value !== null && !Number.isFinite(value)) {
+      notify.warning("Informe um valor válido para a meta.");
+      return;
+    }
+    setSavingGoal(true);
+    api
+      .patch("/auth/me/goal", { monthlyGoal: value })
+      .then((res) => {
+        if (seller) setCachedSeller({ ...seller, monthlyGoal: res.data.monthlyGoal });
+        setEditingGoal(false);
+        notify.success(value ? "Meta mensal salva." : "Meta mensal removida.");
+      })
+      .catch((err) => notify.error(getErrorMessage(err, "Não foi possível salvar a meta.")))
+      .finally(() => setSavingGoal(false));
+  };
+
+  const compactBRL = (v: number) =>
+    v >= 1000 ? `R$ ${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mil` : fmtCurrency(v);
+
+  const commonTooltip = { callbacks: { label: (ctx: any) => ` ${fmtCurrency(ctx.parsed.y ?? ctx.parsed.x ?? ctx.parsed)}` } };
+
+  const recent = orders.slice(0, 6);
 
   return (
     <div className="dashboard-container">
@@ -168,22 +171,32 @@ const DashboardPage: React.FC = () => {
       <div className="dashboard-content">
         <h1 className="dash-title"><FaChartPie className="dash-title-icon" /> Dashboard</h1>
 
+        {receivableAlert.overdue > 0 && (
+          <div className="alert-banner alert-danger" role="status">
+            <FaExclamationTriangle />
+            <div style={{ flex: 1 }}>
+              <strong>{receivableAlert.overdue} parcela(s) vencida(s)</strong> somando {fmtCurrency(receivableAlert.overdueSum)}.
+            </div>
+            <Link to="/pedidos?aba=receber" className="btn btn-ghost btn-icon-sm">Ver contas a receber</Link>
+          </div>
+        )}
+
         {/* Cards de vendas */}
         <div className="sales-cards">
           <div className="sales-card">
             <div className="sales-card-icon"><FaCalendarDay /></div>
             <div className="sales-card-label">Vendas de Hoje</div>
-            <div className="sales-card-value">{fmt(totals.day)}</div>
+            <div className="sales-card-value">{fmtCurrency(data.day)}</div>
           </div>
           <div className="sales-card">
             <div className="sales-card-icon"><FaCalendarAlt /></div>
             <div className="sales-card-label">Vendas do Mês</div>
-            <div className="sales-card-value">{fmt(totals.month)}</div>
+            <div className="sales-card-value">{fmtCurrency(data.month)}</div>
           </div>
           <div className="sales-card">
             <div className="sales-card-icon"><FaChartLine /></div>
             <div className="sales-card-label">Vendas do Ano</div>
-            <div className="sales-card-value">{fmt(totals.year)}</div>
+            <div className="sales-card-value">{fmtCurrency(data.year)}</div>
           </div>
           <div className="sales-card">
             <div className="sales-card-icon"><FaBoxes /></div>
@@ -192,85 +205,159 @@ const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Tabela de pedidos */}
+        {/* Meta mensal */}
+        <div className="chart-card" style={{ marginBottom: "1.25rem" }}>
+          <div className="chart-title"><FaBullseye /> Meta do mês</div>
+          {editingGoal ? (
+            <div className="goal-edit">
+              <input
+                type="text"
+                inputMode="decimal"
+                autoFocus
+                value={goalInput}
+                placeholder="Ex: 50.000,00"
+                aria-label="Meta mensal em reais"
+                onChange={(e) => setGoalInput(maskCurrency(e.target.value))}
+                onKeyDown={(e) => { if (e.key === "Enter") saveGoal(); }}
+              />
+              <button className="btn btn-success btn-icon-square" onClick={saveGoal} disabled={savingGoal} aria-label="Salvar meta" title="Salvar meta"><FaCheck /></button>
+              <button className="btn btn-ghost btn-icon-square" onClick={() => setEditingGoal(false)} aria-label="Cancelar" title="Cancelar"><FaTimes /></button>
+            </div>
+          ) : goal ? (
+            <>
+              <div className="row" style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                <span>
+                  <strong>{fmtCurrency(data.month)}</strong> de {fmtCurrency(goal)}
+                </span>
+                <span className="text-muted">
+                  {data.month >= goal ? "Meta batida! 🎉" : `Faltam ${fmtCurrency(goal - data.month)}`}
+                </span>
+              </div>
+              <div className="progress" style={{ margin: "10px 0" }} role="progressbar" aria-valuenow={Math.round(goalPct)} aria-valuemin={0} aria-valuemax={100}>
+                <div className="progress-bar" style={{ width: `${goalPct}%` }} />
+              </div>
+              <button className="btn btn-ghost btn-icon-sm" onClick={startEditGoal}><FaPencilAlt /> Alterar meta</button>
+            </>
+          ) : (
+            <>
+              <p className="text-muted" style={{ marginBottom: 10 }}>Defina quanto quer vender por mês e acompanhe o progresso aqui.</p>
+              <button className="btn btn-primary btn-icon-sm" onClick={startEditGoal}><FaBullseye /> Definir meta mensal</button>
+            </>
+          )}
+        </div>
+
+        {/* Gráficos */}
+        {!loading && orders.length > 0 && (
+          <div className="charts-grid">
+            <div className="chart-card chart-wide">
+              <div className="chart-title">Vendas por mês (últimos 12 meses)</div>
+              <div className="chart-box">
+                <Bar
+                  data={{
+                    labels: data.months.map((m) => monthLabel(m.year, m.month)),
+                    datasets: [{
+                      label: "Vendas",
+                      data: data.months.map((m) => Math.round(m.total * 100) / 100),
+                      backgroundColor: data.months.map((_, i) => (i === data.months.length - 1 ? "#2563eb" : "#93b4f5")),
+                      borderRadius: 6,
+                    }],
+                  }}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: commonTooltip },
+                    scales: { y: { beginAtZero: true, ticks: { callback: (v) => compactBRL(Number(v)) } }, x: { grid: { display: false } } },
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="chart-card">
+              <div className="chart-title">Vendas por fábrica (este ano)</div>
+              <div className="chart-box">
+                {data.factories.length === 0 ? (
+                  <p className="text-muted">Sem vendas neste ano.</p>
+                ) : (
+                  <Doughnut
+                    data={{
+                      labels: data.factories.map(([name]) => name),
+                      datasets: [{ data: data.factories.map(([, v]) => Math.round(v * 100) / 100), backgroundColor: PALETTE, borderWidth: 2 }],
+                    }}
+                    options={{
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      plugins: {
+                        legend: { position: "right", labels: { boxWidth: 12 } },
+                        tooltip: { callbacks: { label: (ctx: any) => ` ${ctx.label}: ${fmtCurrency(ctx.parsed)}` } },
+                      },
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+
+            <div className="chart-card">
+              <div className="chart-title">Ranking de clientes (este ano)</div>
+              <div className="chart-box">
+                {data.clients.length === 0 ? (
+                  <p className="text-muted">Sem vendas neste ano.</p>
+                ) : (
+                  <Bar
+                    data={{
+                      labels: data.clients.map(([name]) => (name.length > 22 ? `${name.slice(0, 21)}…` : name)),
+                      datasets: [{
+                        label: "Compras",
+                        data: data.clients.map(([, v]) => Math.round(v * 100) / 100),
+                        backgroundColor: "#16a34a",
+                        borderRadius: 6,
+                      }],
+                    }}
+                    options={{
+                      indexAxis: "y",
+                      responsive: true,
+                      maintainAspectRatio: false,
+                      plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx: any) => ` ${fmtCurrency(ctx.parsed.x)}` } } },
+                      scales: { x: { beginAtZero: true, ticks: { callback: (v) => compactBRL(Number(v)) } }, y: { grid: { display: false } } },
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Pedidos recentes */}
         <div className="orders-section">
           <div className="orders-section-header">
             <FaClipboardList className="orders-section-icon" />
             <h2>Pedidos Recentes</h2>
-            <div className="order-search-bar">
-              <FaSearch className="order-search-icon" />
-              <input
-                type="text"
-                value={orderSearch}
-                onChange={(e) => setOrderSearch(e.target.value)}
-                placeholder="Buscar pelo número do pedido..."
-                aria-label="Buscar pedido pelo número"
-              />
-            </div>
+            <Link to="/pedidos" className="btn btn-ghost btn-icon-sm">Ver todos</Link>
           </div>
 
           {loading ? (
             <p className="no-orders-msg">Carregando pedidos...</p>
-          ) : orders.length === 0 ? (
+          ) : recent.length === 0 ? (
             <p className="no-orders-msg">Nenhum pedido cadastrado ainda.</p>
-          ) : filteredOrders.length === 0 ? (
-            <p className="no-orders-msg">Nenhum pedido encontrado com esse número.</p>
           ) : (
-            <div style={{ overflowX: "auto" }}>
+            <div className="table-wrap">
               <table className="orders-table">
                 <thead>
                   <tr>
-                    <th>Nº do Pedido</th>
+                    <th>Nº</th>
                     <th>Data</th>
                     <th>Cliente</th>
-                    <th>Comprador</th>
                     <th>Fábrica</th>
-                    <th>Produtos</th>
-                    <th>Status PGTO</th>
-                    <th>Total</th>
-                    <th style={{ textAlign: 'center' }}>Ações</th>
+                    <th className="text-right">Total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredOrders.map((o) => (
-                    <tr key={o.id}>
+                  {recent.map((o) => (
+                    <tr key={o.id} style={{ cursor: "pointer" }} onClick={() => navigate(`/pedidos/${o.id}/editar`)}>
                       <td><span className="order-number">{o.orderNumber}</span></td>
-                      <td>{fmtDate(o.createdAt)}</td>
-                      <td><strong>{o.client?.companyName}</strong></td>
-                      <td>{o.buyerName || "—"}</td>
+                      <td>{fmtDateTime(o.createdAt)}</td>
+                      <td><strong>{o.client.companyName}</strong></td>
                       <td>{o.factory.name}</td>
-                      <td>{getOrderSummary(o.items)}</td>
-                      <td>
-                        <span className={`payment-badge ${getPaymentClass(o.paymentMethod)}`}>
-                          {getPaymentLabel(o)}
-                        </span>
-                      </td>
-                      <td className="order-total">{fmt(calcOrderTotal(o.items))}</td>
-                      <td style={{ textAlign: 'center' }}>
-                        <div style={{ display: 'inline-flex', gap: '8px' }}>
-                          <button
-                            className="btn btn-ghost btn-icon-sm"
-                            onClick={() => navigate(`/pedidos/${o.id}/editar`)}
-                            title="Editar pedido"
-                          >
-                            <FaPencilAlt /> Editar
-                          </button>
-                          <button
-                            className="btn btn-ghost btn-icon-sm"
-                            onClick={() => handleViewPDF(o)}
-                            title="Ver PDF"
-                          >
-                            <FaFilePdf /> PDF
-                          </button>
-                          <button
-                            className="btn btn-ghost btn-icon-sm"
-                            onClick={() => setEmailOrder(o)}
-                            title="Enviar por e-mail"
-                          >
-                            <FaEnvelope /> E-mail
-                          </button>
-                        </div>
-                      </td>
+                      <td className="order-total text-right">{fmtCurrency(orderTotal(o.items))}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -278,18 +365,6 @@ const DashboardPage: React.FC = () => {
             </div>
           )}
         </div>
-
-        {emailOrder && (
-          <SendOrderEmailModal
-            orderId={emailOrder.id}
-            orderNumber={emailOrder.orderNumber}
-            clientEmail={emailOrder.client?.email}
-            clientName={emailOrder.client?.companyName || "Cliente"}
-            factoryEmail={emailOrder.factory?.email}
-            factoryName={emailOrder.factory?.name || "Fábrica"}
-            onClose={() => setEmailOrder(null)}
-          />
-        )}
       </div>
     </div>
   );

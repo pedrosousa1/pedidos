@@ -457,6 +457,7 @@ const FactoryDetailsPage: React.FC = () => {
                       className="btn btn-ghost btn-icon-square"
                       onClick={() => openEditProductModal(product)}
                       title="Editar produto"
+                      aria-label="Editar produto"
                     >
                       <FaPencilAlt />
                     </button>
@@ -465,6 +466,7 @@ const FactoryDetailsPage: React.FC = () => {
                       className="btn btn-ghost btn-icon-square"
                       onClick={() => setProductToDelete(product)}
                       title="Excluir produto"
+                      aria-label="Excluir produto"
                       style={{ color: "var(--color-danger)" }}
                     >
                       <FaTrash />
@@ -496,7 +498,7 @@ const FactoryDetailsPage: React.FC = () => {
             <div className="modal">
               <div className="modal-header">
                 <h2><FaBoxOpen className="modal-title-icon" /> {editingProductId ? "Editar Produto" : "Novo Produto"}</h2>
-                <button className="modal-close" onClick={() => setShowProductModal(false)}><FaTimes /></button>
+                <button type="button" className="modal-close" aria-label="Fechar" onClick={() => setShowProductModal(false)}><FaTimes /></button>
               </div>
               <form onSubmit={handleProductSubmit}>
                 <div className="modal-body">
